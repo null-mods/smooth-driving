@@ -1,0 +1,5 @@
+name=SmoothDrive Profiler
+id=SmoothDriveProfiler
+description=v0.5 - Animal, loot and Lua event handler timings for Build 42.23.0. Requires ZombieBuddy. CSV in Zomboid/SmoothDriveProfiler.
+javaJarFile=media/java/client/SmoothDriveProfiler.jar
+javaPkgName=smoothdrive
