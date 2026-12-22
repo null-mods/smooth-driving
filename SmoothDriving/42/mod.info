@@ -1,0 +1,5 @@
+name=Smooth Driving
+id=SmoothDriving
+description=Fewer stutters while driving: preloads animal animation sets and action groups. Requires ZombieBuddy. Settings in Zomboid/SmoothDriving/config.txt.
+javaJarFile=media/java/client/SmoothDriving.jar
+javaPkgName=smoothdriving

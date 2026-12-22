@@ -141,6 +141,35 @@ ZombieBuddy (`@Patch.OnEnter(skipOn)` and `@Patch.Return`) can skip the original
 
 Expected gain is uncertain. The timers in v4 inflate `find`, `type`, `mod` and `chance`, so I can't turn their shares into a speed-up. Measure with the loot timers off (stage timings only) before and after.
 
+## The mod (animals)
+
+Java mod for ZombieBuddy, source in `src/smoothdriving`, built with `python build.py` into `SmoothDriving/42/media/java/client/SmoothDriving.jar`. Copy the `SmoothDriving` folder to `Zomboid/mods`, enable it, and approve the local Java mod prompt.
+
+After `GameLoadingState.exit()` it preloads, for every `animset` in `AnimalDefinitions` plus `cow` (the default):
+
+- `AnimationSet.GetAnimationSet(name, false)`, also for `mannequin`.
+- `ActionGroup.getActionGroup(name)`.
+
+The console prints `[SmoothDriving] preloaded N animation sets and M action groups [...] in X ms`. X is the startup cost to compare with the 174-813 ms stalls. `Zomboid/SmoothDriving/config.txt` (created on first run) has `animals=true`. Set it to `false` to compare with and without the mod on the same drive.
+
+## Capture v5 (animal preload, 541 s)
+
+Another route (chunks x 671-1418, y 1183-1791), 29,230 chunks, no dropped records. Same profiler as v4. The preload of 20 animation sets took 2,370 ms at startup.
+
+**`AnimationSet.Load()` stalls are gone, but the same pattern came back one level up.** `animals.py`: 183 animals built, 0 `AnimationSet` loads. Three new stalls, all the first call of another cache, `ActionGroup.getActionGroup(animset)` (`ActionState.parse` reads XML):
+
+| Time | Chunk | Frame | Where |
+|---|---|---:|---|
+| 14.8 s | (1151, 1764) | 300 ms | `addChunkToWorld` |
+| 30.4 s | (1087, 1764) | 498 ms | `addChunkToWorld` |
+| 465.9 s | (695, 1221) | 174 ms | `addRatsAfterLoading` |
+
+They are 25% of the excess over 33.3 ms (3 of 292 frames, 872 of 3,529 ms). Same cause in the previous capture: `AddCorpses` → `IsoAnimal.initType` → `ActionGroup.getActionGroup` took 170 ms. A fourth first-time load, `IsoMannequin.validatePose` → `GetAnimationSet("mannequin")`, took 51 ms.
+
+The mod now also calls `ActionGroup.getActionGroup(name)` for every animal `animset`, and `GetAnimationSet("mannequin")`. Not tested yet: drive a route with animals and check that the three stalls are gone.
+
+Other stalls left: 5 frames of 100-300 ms in render (91-275 ms in `render_us`, almost nothing in logic or chunk) and a 189-201 ms logic stall without chunk work, as in v4. Neither is from the mod.
+
 ## Plan
 
 Hook: `IsoChunkMap.updateInternal()` → `IsoChunk.doLoadGridsquare()`
